@@ -25,9 +25,10 @@ export function useSessionStatus(
   });
   const previous = useRef<ReadonlyMap<string, AgentStatusEntry>>(new Map());
   const background = useRef<ReadonlyMap<string, number>>(new Map());
-  const { agentStatus, activeTurns, subagentCandidates, unreadAgents, backgroundWorkMap, backgroundOnline } = useMemo(() => {
+  const { agentStatus, activeTurns, subagentCandidates, idleParents, unreadAgents, backgroundWorkMap, backgroundOnline } = useMemo(() => {
     const activeTurns = new Set<string>();
     const subagentCandidates = new Map<string, Set<string>>();
+    const idleParents = new Map<string, Set<string>>();
     const backgroundOnline = new Map<string, boolean>();
     const counts = new Map<string, number>();
     const statusMap = new Map<string, AgentStatusEntry>();
@@ -38,9 +39,13 @@ export function useSessionStatus(
         const status = preserveClosedHistory(previous.current.get(ref.key), entry);
         statusMap.set(ref.key, status);
         if (status.activeTurn) activeTurns.add(ref.key);
-        if (status.activeTurn || status.bucket !== "done") {
-          let ids = subagentCandidates.get(ref.hostId);
-          if (!ids) subagentCandidates.set(ref.hostId, ids = new Set());
+        const busy = status.activeTurn || status.bucket !== "done";
+        // An idle parent can still have running sub-agents: the host does not count them in
+        // `waitingOn`. Only a closed one cannot, because its runtime is gone.
+        if (busy || (!status.closed && !status.historyOnly)) {
+          const byHost = busy ? subagentCandidates : idleParents;
+          let ids = byHost.get(ref.hostId);
+          if (!ids) byHost.set(ref.hostId, ids = new Set());
           ids.add(ref.id);
         }
         if (entry.unread) unread.add(ref.key);
@@ -52,7 +57,7 @@ export function useSessionStatus(
       }
     }
     background.current = shareUnchanged(background.current, counts, Object.is);
-    return { agentStatus: statusMap, activeTurns, subagentCandidates, unreadAgents: unread, backgroundWorkMap: background.current, backgroundOnline };
+    return { agentStatus: statusMap, activeTurns, subagentCandidates, idleParents, unreadAgents: unread, backgroundWorkMap: background.current, backgroundOnline };
   }, [agentsByStatus, onlineHosts]);
   const descendantSummary = useMemo(() => computeDescendantSummaries(tree, agentStatus), [tree, agentStatus]);
   useLayoutEffect(() => { previous.current = agentStatus; }, [agentStatus]);
@@ -93,7 +98,7 @@ export function useSessionStatus(
   });
 
   return {
-    agentStatus, activeTurns, subagentCandidates, descendantSummary, unreadAgents, summaryStore, workspaceStatus, native, agentBuckets,
+    agentStatus, activeTurns, subagentCandidates, idleParents, descendantSummary, unreadAgents, summaryStore, workspaceStatus, native, agentBuckets,
     backgroundWorkAgentsStore, backgroundWorkMap, agentClosed, agentDetails, archiveBranches, archiveStore,
     linkedActivity, linkedStore,
   };

@@ -212,38 +212,88 @@ export function useProviderSubagents(enabled: boolean): ProviderSubagents {
   );
 }
 
-/** Batch cold-start and reconnect snapshots by host. The plugin SDK only streams updates. */
+/** Waits between attempts to list a host's sub-agents. The next reconnect starts over. */
+const SEED_RETRY_MS = [2_000, 5_000, 15_000, 60_000] as const;
+
+interface HostSeed {
+  readonly epoch: number;
+  readonly ids: Set<string>;
+  failures: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+const NO_PARENTS: ReadonlyMap<string, ReadonlySet<string>> = new Map();
+
+/**
+ * Batch cold-start and reconnect snapshots by host. The plugin SDK only streams updates, so a
+ * sub-agent that started while this client was away (a phone in the background) is known only
+ * from these lists. `idleParents` are listed for running sub-agents; their old failures stay gone.
+ */
 export function useSyncHostSubagents(
   enabled: boolean,
   subagents: ProviderSubagents,
   candidates: ReadonlyMap<string, ReadonlySet<string>>,
+  idleParents: ReadonlyMap<string, ReadonlySet<string>> = NO_PARENTS,
 ): void {
   const invoke = useRpc(listProviderSubagents);
-  const seeded = useRef(new Map<string, { epoch: number; ids: Set<string> }>()).current;
+  const seeded = useRef(new Map<string, HostSeed>()).current;
+  const [retry, setRetry] = useState(0);
   // A new candidate or another host's snapshot must not invalidate in-flight requests.
-  useEffect(() => () => seeded.clear(), [enabled, seeded]);
+  useEffect(() => () => {
+    for (const state of seeded.values()) clearTimeout(state.timer);
+    seeded.clear();
+  }, [enabled, seeded]);
   useEffect(() => {
     if (!enabled) return;
     for (const [hostId, epoch] of subagents.syncEpoch) {
       const includeFailedFor = candidates.get(hostId) ?? new Set<string>();
       const tracked = subagents.byHost.get(hostId)?.keys() ?? [];
       const previous = seeded.get(hostId);
-      const seen = previous?.epoch === epoch ? previous.ids : new Set<string>();
-      seeded.set(hostId, { epoch, ids: seen });
-      const pending = [...new Set([...includeFailedFor, ...tracked])].filter((id) => !seen.has(id));
+      let state: HostSeed;
+      if (previous?.epoch === epoch) state = previous;
+      else {
+        clearTimeout(previous?.timer);
+        state = { epoch, ids: new Set(), failures: 0 };
+        seeded.set(hostId, state);
+      }
+      if (state.timer !== undefined) continue; // New parents join the scheduled attempt.
+      const seen = state.ids;
+      const pending = [...new Set([...includeFailedFor, ...(idleParents.get(hostId) ?? []), ...tracked])]
+        .filter((id) => !seen.has(id));
       if (!pending.length) continue;
       for (const id of pending) seen.add(id);
       const seed = async () => {
-        for (let i = 0; i < pending.length; i += 200) {
-          const requestedAt = new Date().toISOString();
-          const result = await invoke({ hostId, parentAgentIds: pending.slice(i, i + 200) });
-          if (seeded.get(hostId)?.ids !== seen || !result.done) return;
-          subagents.seedHostBatch(hostId, result.subagents, { includeFailedFor, requestedAt });
+        let done = 0;
+        try {
+          for (; done < pending.length; done += 200) {
+            const requestedAt = new Date().toISOString();
+            const result = await invoke({ hostId, parentAgentIds: pending.slice(done, done + 200) });
+            if (seeded.get(hostId) !== state) return;
+            if (!result.done) break;
+            subagents.seedHostBatch(hostId, result.subagents, { includeFailedFor, requestedAt });
+          }
+        } catch {
+          // A reconnecting phone often loses the first request. Retry below.
         }
+        if (seeded.get(hostId) !== state) return;
+        if (done >= pending.length) {
+          state.failures = 0;
+          return;
+        }
+        const delay = SEED_RETRY_MS[state.failures];
+        if (delay === undefined) return;
+        for (const id of pending.slice(done)) seen.delete(id);
+        // Two failed requests of one host share the attempt already scheduled.
+        if (state.timer !== undefined) return;
+        state.failures += 1;
+        state.timer = setTimeout(() => {
+          state.timer = undefined;
+          setRetry((n) => n + 1);
+        }, delay);
       };
-      void seed().catch(() => {}); // The live stream re-seeds on reconnect.
+      void seed();
     }
-  }, [enabled, subagents, candidates, invoke, seeded]);
+  }, [enabled, subagents, candidates, idleParents, invoke, seeded, retry]);
 }
 
 /** One agent's sub-agents, re-rendering the caller only when that agent's map changes. */

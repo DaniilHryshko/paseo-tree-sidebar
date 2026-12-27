@@ -1729,6 +1729,84 @@ describe("10. Second-pass deep audit invariants (#85)", () => {
     assert.deepEqual(seeded, ["own", "remote", "remote"]);
   });
 
+  function mountSeeding(reply: (call: number) => Promise<unknown>) {
+    const calls: string[] = [];
+    const seeds: Array<{ lists: Any; includeFailed: string[] }> = [];
+    const timers: Array<{ fn: () => void; delay: number }> = [];
+    const baseReact = createReact();
+    const { useSyncHostSubagents } = loadClient<Any>("client/running-items.ts", [], {
+      react: { ...baseReact.react, useEffect: (fn: () => unknown) => { fn(); } },
+      globals: {
+        setTimeout: (fn: () => void, delay: number) => timers.push({ fn, delay }),
+        clearTimeout() {},
+      },
+      modules: {
+        "@getpaseo/plugin/client": {
+          useRpc: () => ({ parentAgentIds }: Any) => {
+            calls.push(parentAgentIds.join(","));
+            return reply(calls.length);
+          },
+        },
+      },
+    });
+    const subagents = {
+      byHost: new Map(),
+      syncEpoch: new Map([["h", 1]]),
+      seedHostBatch(_host: string, lists: Any, options: Any) {
+        seeds.push({ lists, includeFailed: [...options.includeFailedFor] });
+      },
+    };
+    const mounted = baseReact.mount(
+      (p: Any) => useSyncHostSubagents(true, p, new Map([["h", new Set(["busy"])]]), new Map([["h", new Set(["idle"])]])),
+      subagents,
+    );
+    const settle = async () => { await new Promise((r) => setImmediate(r)); };
+    return { calls, seeds, timers, settle, update: () => mounted.update(subagents) };
+  }
+
+  test("useSyncHostSubagents lists idle parents without reviving their old failures", async () => {
+    const run = mountSeeding(async () => ({ done: true, subagents: {} }));
+    await run.settle();
+    assert.deepEqual(run.calls, ["busy,idle"]);
+    assert.deepEqual(run.seeds.map((s) => s.includeFailed), [["busy"]]);
+    assert.equal(run.timers.length, 0);
+  });
+
+  test("useSyncHostSubagents retries a lost list request and then stops", async () => {
+    const run = mountSeeding(async (call) => {
+      if (call === 1) throw new Error("Paseo daemon request timed out");
+      return { done: call > 2, subagents: {} };
+    });
+    await run.settle();
+    assert.equal(run.seeds.length, 0);
+    run.update();
+    await run.settle();
+    assert.equal(run.calls.length, 1, "a re-render must not skip the wait");
+    for (const expected of [2_000, 5_000]) {
+      const timer = run.timers.shift()!;
+      assert.equal(timer.delay, expected);
+      timer.fn();
+      run.update();
+      await run.settle();
+    }
+    assert.deepEqual(run.calls, ["busy,idle", "busy,idle", "busy,idle"]);
+    assert.equal(run.seeds.length, 1);
+    assert.equal(run.timers.length, 0);
+  });
+
+  test("useSyncHostSubagents gives up on a host it cannot list", async () => {
+    const run = mountSeeding(async () => ({ done: false, subagents: {} }));
+    await run.settle();
+    for (let timer = run.timers.shift(); timer; timer = run.timers.shift()) {
+      timer.fn();
+      run.update();
+      await run.settle();
+    }
+    run.update();
+    await run.settle();
+    assert.equal(run.calls.length, 5, "one attempt and four retries");
+  });
+
   test("useBatchController uses passed retitleAvailable without useQuery and batch modals short-circuit when closed", () => {
     let retitleHookCalls = 0;
     let modalHookCalls = 0;

@@ -336,7 +336,7 @@ export function NestedSidebar(
     return nestWorkspaceDispatches(flatTree, levelPinOrder, sidebarPins, visible);
   }, [settings.nestSameProjectDispatches, flatTree, projectRefs, hiddenKeys, hiddenGeneral, levelPinOrder, sidebarPins]);
   const {
-    agentStatus, activeTurns, subagentCandidates, descendantSummary, unreadAgents, summaryStore, workspaceStatus, native, agentBuckets,
+    agentStatus, activeTurns, subagentCandidates, idleParents, descendantSummary, unreadAgents, summaryStore, workspaceStatus, native, agentBuckets,
     backgroundWorkAgentsStore, backgroundWorkMap, agentClosed, agentDetails, archiveBranches, archiveStore,
     linkedActivity, linkedStore,
   } = useSessionStatus(tree, agentParent, onlineHostsSet);
@@ -639,7 +639,7 @@ export function NestedSidebar(
   );
 
   const subagents = useProviderSubagents(settings.showRunningItems);
-  useSyncHostSubagents(settings.showRunningItems, subagents, subagentCandidates);
+  useSyncHostSubagents(settings.showRunningItems, subagents, subagentCandidates, idleParents);
   // Switching into a session counts as seeing its earlier failed sub-agents; a failure that happens
   // while already viewing the session stays visible until dismissed or until leaving and returning.
   const activeAgentRef = activeAgentKey ? agentRefs.get(activeAgentKey) ?? null : null;

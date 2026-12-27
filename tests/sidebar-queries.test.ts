@@ -112,7 +112,7 @@ test("the native fallback groups only actionable workspace states before buildin
 
 test("one status pass separates active turns from per-host subagent lookups", () => {
   const { react, mount } = createReact();
-  const group = (state: "running" | "idle" | "error", hostId: string, id: string) => ({
+  const group = (state: "running" | "idle" | "error" | "closed", hostId: string, id: string) => ({
     key: status.agentStatusKey({
       status: state, parentAgent: null, lastActivityAt: "", requiresAttention: false, attentionReason: null,
     }),
@@ -122,7 +122,7 @@ test("one status pass separates active turns from per-host subagent lookups", ()
     react,
     modules: {
       "@getpaseo/plugin/client": {
-        useAgents: () => [group("running", "local", "a"), group("error", "remote", "a"), group("idle", "local", "b")],
+        useAgents: () => [group("running", "local", "a"), group("error", "remote", "a"), group("idle", "local", "b"), group("closed", "local", "closed")],
         useWorkspaces: () => [],
       },
       "../../shared/session-status": status,
@@ -135,6 +135,8 @@ test("one status pass separates active turns from per-host subagent lookups", ()
   assert.deepEqual([...result.activeTurns], ["local/a"]);
   assert.deepEqual([...result.subagentCandidates.get("local")], ["a"]);
   assert.deepEqual([...result.subagentCandidates.get("remote")], ["a"]);
+  assert.deepEqual([...result.idleParents.get("local")], ["b"], "an idle parent can still have running sub-agents");
+  assert.equal(result.idleParents.get("local").has("closed"), false, "a closed runtime has none");
 });
 
 test("workspaces without a project group into per-host synthetic no-project blocks", () => {
