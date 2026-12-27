@@ -1,5 +1,7 @@
 # Tree Sidebar for Paseo
 
+> Fork of [NightWatcher314/paseo-tree-sidebar](https://github.com/NightWatcher314/paseo-tree-sidebar). Adds a Russian interface and shows running sub-agents after a reconnect, such as when a phone returns to Paseo.
+
 Find a conversation, follow the work it started and switch back to an open file in [Paseo](https://paseo.sh). Each workspace has one home in its project. A task sent to another workspace leaves a shortcut under the workspace that started it.
 
 ![Release dashboard with two tasks sent to the API project and release-notes.md selected in Open panels](assets/listing-01-workspace.jpg)
@@ -11,10 +13,10 @@ Find a conversation, follow the work it started and switch back to an open file 
 Requires Paseo 0.21.0 or later. Worktree badges also need Git on the daemon host.
 
 ```bash
-paseo plugin add git:https://github.com/NightWatcher314/paseo-tree-sidebar.git
+paseo plugin add git:https://github.com/DaniilHryshko/paseo-tree-sidebar.git
 ```
 
-Choose **Settings → Sidebar → Sidebar view → Tree Sidebar**. Switch back from the same menu. The interface follows Paseo’s language in English, Simplified Chinese and Korean.
+Choose **Settings → Sidebar → Sidebar view → Tree Sidebar**. Switch back from the same menu. The interface follows Paseo’s language in English, Russian, Simplified Chinese and Korean.
 
 ## Navigate a workspace
 
