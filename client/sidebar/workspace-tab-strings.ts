@@ -1,4 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruWorkspaceTab as ru } from "../ru-strings";
 
 const en = {
   focus: "Switch to tab",
@@ -30,4 +31,4 @@ const ko: typeof en = {
   next: "다음 탭 ({{page}}/{{pages}})",
 };
 
-export const workspaceTabText = defineTranslations({ resources: { en, ko, "zh-CN": zhCN, zh: zhCN } });
+export const workspaceTabText = defineTranslations({ resources: { en, ko, ru, "zh-CN": zhCN, zh: zhCN } });

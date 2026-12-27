@@ -54,7 +54,7 @@ test("other sidebar menus retain the flat layout", () => {
 
 test("More and Back have localized labels for every sidebar language", () => {
   const { resources } = contextMenuText;
-  assert.deepEqual(Object.keys(resources).sort(), ["en", "ko", "zh", "zh-CN"]);
+  assert.deepEqual(Object.keys(resources).sort(), ["en", "ko", "ru", "zh", "zh-CN"]);
   for (const table of Object.values(resources)) {
     assert.ok(table.more && table.back);
     assert.notEqual(table.more, table.back);

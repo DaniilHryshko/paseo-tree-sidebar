@@ -1,5 +1,6 @@
 // Text added to the tree. English is the fallback for unsupported app languages.
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruSidebar as ru } from "./ru-strings";
 
 const en = {
   markRead: "Mark as read",
@@ -335,6 +336,7 @@ export const sidebarText = defineTranslations({
   resources: {
     en,
     ko,
+    ru,
     "zh-CN": zhCN,
     // The base code too, in case the app reports Chinese without its region.
     zh: zhCN,

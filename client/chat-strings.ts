@@ -1,5 +1,6 @@
 // Text for the General project. English is the fallback for unsupported languages and missing keys.
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruChat as ru } from "./ru-strings";
 
 const en = {
   title: "General",
@@ -26,6 +27,7 @@ export const chatText = defineTranslations({
   resources: {
     en,
     ko,
+    ru,
     "zh-CN": zhCN,
     // The base code too, in case the app reports Chinese without its region.
     zh: zhCN,

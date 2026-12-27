@@ -22,11 +22,11 @@ const tables: Record<string, Table> = {
   orderText: orderText.resources as Table,
 };
 
-const languages = ["en", "ko", "zh", "zh-CN"];
+const languages = ["en", "ko", "ru", "zh", "zh-CN"];
 const placeholders = (text: string) => [...new Set(text.match(/\{\{\s*[\w.]+\s*\}\}/g) ?? [])].map((p) => p.replace(/\s/g, "")).sort();
 
 for (const [name, table] of Object.entries(tables)) {
-  test(`${name}: supports English, Korean and Simplified Chinese including base zh`, () => {
+  test(`${name}: supports English, Korean, Russian and Simplified Chinese including base zh`, () => {
     assert.deepEqual(Object.keys(table).sort(), languages);
   });
 

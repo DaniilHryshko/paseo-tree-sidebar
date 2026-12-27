@@ -1,4 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruViewOptions as ru } from "../ru-strings";
 
 const en = {
   view: "Sort and display",
@@ -147,4 +148,4 @@ const ko: typeof en = {
   settings: "사이드바 설정 더 보기",
 };
 
-export const viewOptionsText = defineTranslations({ resources: { en, ko, "zh-CN": zhCN, zh: zhCN } });
+export const viewOptionsText = defineTranslations({ resources: { en, ko, ru, "zh-CN": zhCN, zh: zhCN } });

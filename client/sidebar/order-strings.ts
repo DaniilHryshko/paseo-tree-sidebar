@@ -1,4 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruOrder as ru } from "../ru-strings";
 
 const en = {
   filtered: "All projects are shown here. Your filters will stay in place.",
@@ -90,4 +91,4 @@ const ko: typeof en = {
   next: "다음 페이지",
 };
 
-export const orderText = defineTranslations({ resources: { en, ko, "zh-CN": zhCN, zh: zhCN } });
+export const orderText = defineTranslations({ resources: { en, ko, ru, "zh-CN": zhCN, zh: zhCN } });

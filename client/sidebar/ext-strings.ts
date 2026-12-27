@@ -1,4 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruExt as ru } from "../ru-strings";
 
 const en = {
   settingsTitle: "Tree Sidebar",
@@ -990,6 +991,7 @@ export const extText = defineTranslations({
   resources: {
     en,
     ko,
+    ru,
     "zh-CN": zhCN,
     zh: zhCN,
   },

@@ -1,4 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { ruFilterGrid as ru } from "../ru-strings";
 
 const en = {
   needsInput: "Needs input",
@@ -24,4 +25,4 @@ const ko: typeof en = {
   countHint: "이 상태와 다른 필터 조건에 맞는 작업 공간 수",
 };
 
-export const filterGridText = defineTranslations({ resources: { en, ko, "zh-CN": zhCN, zh: zhCN } });
+export const filterGridText = defineTranslations({ resources: { en, ko, ru, "zh-CN": zhCN, zh: zhCN } });
