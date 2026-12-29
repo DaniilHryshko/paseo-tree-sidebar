@@ -85,7 +85,7 @@ export function useRetitleAvailable(): (hostId: string | null | undefined) => bo
 
 type Paseo = ReturnType<typeof usePaseo>;
 type Toast = { show(message: string): void; error(message: string): void };
-type Translate = (key: "aiRetitleRequested" | "aiRetitleFailed" | "aiRetitleUnanswered") => string;
+type Translate = (key: "aiError_missing" | "aiError_empty" | "aiError_model" | "aiError_save" | "aiError_busy" | "aiError_plugin" | "aiRetitleRequested" | "aiRetitleFailed" | "aiRetitleUnanswered") => string;
 
 /** Sends the request, then reports whether a title plugin took it instead of claiming success up front. */
 export function runAiRetitle(
@@ -107,7 +107,7 @@ export function useDirectRetitle() {
     toast: Toast, te: Translate) => {
     toast.show(te("aiRetitleRequested"));
     void request({hostId: ref.hostId, workspaceId: ref.id, agentId, chatOnly})
-      .then(({ ok }) => { if (!ok) toast.error(te("aiRetitleFailed")); })
+      .then(({ ok, reason }) => { if (!ok) toast.error(te(reason ? `aiError_${reason}` : "aiRetitleFailed")); })
       .catch(() => toast.error(te("aiRetitleFailed")));
   }, [request]);
 }

@@ -106,5 +106,5 @@ export const directRetitle = defineRpc({
     hostId: z.string().min(1), workspaceId: z.string().min(1),
     agentId: z.string().min(1).nullable(), chatOnly: z.boolean(),
   }),
-  output: z.object({ ok: z.boolean() }),
+  output: z.object({ ok: z.boolean(), reason: z.enum(["missing", "empty", "model", "save", "busy", "plugin"]).optional() }),
 });

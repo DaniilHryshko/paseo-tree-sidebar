@@ -37,16 +37,30 @@ export function titlePluginEnabled(config: unknown): boolean {
 export function registerRetitle(server: PluginServerContext, daemon?: LocalDaemonPool) {
   if (daemon) server.handle(directRetitle, async ({ hostId, workspaceId, agentId, chatOnly }, context) => {
     if (await ownHostId(context.paseo) !== hostId || (chatOnly && !agentId)) return { ok: false };
-    const ok = await daemon.onHost(hostId, async client => {
-      if (!client.invokePluginRpc) return false;
-      const result = await client.invokePluginRpc(TITLE_PLUGIN,
-        chatOnly ? "custom-title.suggest-chat" : "custom-title.retitle",
-        { workspaceId, ...(agentId ? { agentId } : {}) }) as { title?: string; error?: string };
-      if (result?.error || typeof result?.title !== "string" || !result.title.trim()) return false;
-      if (chatOnly && agentId) await client.updateAgent(agentId, { name: result.title.trim() });
-      return true;
-    }, 120_000);
-    return { ok: ok === true };
+    const failed = (reason: "missing" | "empty" | "model" | "save" | "busy" | "plugin") => {
+      console.warn("[tree-sidebar] AI rename failed", chatOnly ? "chat" : "workspace", reason);
+      return { ok: false, reason };
+    };
+    try {
+      return await daemon.onHost(hostId, async client => {
+        if (!client.invokePluginRpc) return failed("plugin");
+        const result = await client.invokePluginRpc(TITLE_PLUGIN,
+          chatOnly ? "custom-title.suggest-chat" : "custom-title.retitle",
+          { workspaceId, ...(agentId ? { agentId } : {}) }) as { title?: string; error?: string };
+        if (result?.error || typeof result?.title !== "string" || !result.title.trim()) {
+          const message = result?.error ?? "";
+          if (/No conversation/i.test(message)) return failed("empty");
+          if (/Chat unavailable|Workspace not found|directory is unavailable/i.test(message)) return failed("missing");
+          if (/already in progress/i.test(message)) return failed("busy");
+          return failed("model");
+        }
+        if (chatOnly && agentId) {
+          try { await client.updateAgent(agentId, { name: result.title.trim() }); }
+          catch { return failed("save"); }
+        }
+        return { ok: true };
+      }, 120_000) ?? failed("missing");
+    } catch { return failed("plugin"); }
   });
   let cached: { at: number; available: boolean } | null = null;
   async function available(paseo: PluginHandlerContext["paseo"] | undefined): Promise<boolean> {

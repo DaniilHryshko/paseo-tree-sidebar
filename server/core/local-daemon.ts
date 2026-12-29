@@ -123,6 +123,7 @@ export async function connectLocalDaemon(clientId = "cid_tree_sidebar"): Promise
     url: socketPath ? "ws://localhost/ws" : `ws://${targetAddress}/ws`,
     clientId,
     clientType: "cli",
+    capabilities: { projectless_workspaces: true },
     ...(socketPath || !readLocalCredential ? {} : {
       localCredential: () => readLocalCredential(home, targetAddress) ?? undefined,
     }),
