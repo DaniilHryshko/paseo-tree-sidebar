@@ -1825,6 +1825,7 @@ describe("10. Second-pass deep audit invariants (#85)", () => {
         modules: {
           "react-native": { Pressable: "Pressable", ScrollView: "ScrollView", Text: "Text", View: "View" },
           "@getpaseo/plugin/client": {
+            useRpc: () => () => {},
             usePaseo: () => ({ workspaces: { ref: () => ({}) }, agents: { ref: () => ({}) } }),
             useTranslation: () => ({ t: (k: string) => k }),
           },

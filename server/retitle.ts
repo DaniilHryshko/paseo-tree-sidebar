@@ -1,6 +1,7 @@
+import type { LocalDaemonPool } from "./core/local-daemon";
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import { ownHostId } from "./core/host-id.ts";
-import { retitleAvailability } from "../shared/retitle-signal";
+import { directRetitle, retitleAvailability } from "../shared/retitle-signal";
 
 const CACHE_MS = 5_000;
 
@@ -33,7 +34,20 @@ export function titlePluginEnabled(config: unknown): boolean {
   );
 }
 
-export function registerRetitle(server: PluginServerContext) {
+export function registerRetitle(server: PluginServerContext, daemon?: LocalDaemonPool) {
+  if (daemon) server.handle(directRetitle, async ({ hostId, workspaceId, agentId, chatOnly }, context) => {
+    if (await ownHostId(context.paseo) !== hostId || (chatOnly && !agentId)) return { ok: false };
+    const ok = await daemon.onHost(hostId, async client => {
+      if (!client.invokePluginRpc) return false;
+      const result = await client.invokePluginRpc(TITLE_PLUGIN,
+        chatOnly ? "custom-title.suggest-chat" : "custom-title.retitle",
+        { workspaceId, ...(agentId ? { agentId } : {}) }) as { title?: string; error?: string };
+      if (result?.error || typeof result?.title !== "string" || !result.title.trim()) return false;
+      if (chatOnly && agentId) await client.updateAgent(agentId, { name: result.title.trim() });
+      return true;
+    }, 120_000);
+    return { ok: ok === true };
+  });
   let cached: { at: number; available: boolean } | null = null;
   async function available(paseo: PluginHandlerContext["paseo"] | undefined): Promise<boolean> {
     const now = Date.now();

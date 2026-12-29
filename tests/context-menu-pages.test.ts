@@ -30,9 +30,9 @@ test("workspace primary actions stay direct and the two archive scopes remain se
 test("chat and project menus keep optional actions and skip empty submenus", () => {
   const readWorkspace = contextMenuPages(actions("project-pin", "rename", "mark-unread", "copy-ref", "archive"))!;
   assert.deepEqual(ids(readWorkspace.main), ["project-pin", "rename", "mark-unread", "copy-ref", "archive"]);
-  const chat = contextMenuPages(actions("pin", "main-chat", "select", "rename", "move-down", "move-up", "archive", "copy-ref",
+  const chat = contextMenuPages(actions("pin", "main-chat", "ai-retitle", "select", "rename", "move-down", "move-up", "archive", "copy-ref",
     "future-action"))!;
-  assert.deepEqual(ids(chat.main), ["main-chat", "pin", "rename", "copy-ref", "more", "archive"]);
+  assert.deepEqual(ids(chat.main), ["main-chat", "ai-retitle", "pin", "rename", "copy-ref", "more", "archive"]);
   assert.deepEqual(ids(chat.more), ["back", "select", "move-up", "move-down", "future-action"]);
   const project = contextMenuPages(actions("new-session", "toggle-project", "mark-read", "copy-path", "move-up",
     "move-down", "hide", "remove-project", "toggle-project-pin"))!;

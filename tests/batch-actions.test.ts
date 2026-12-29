@@ -155,7 +155,7 @@ test("broadcast limits concurrent sends and keeps successful results open", asyn
 test("batch rename keeps the first workspace row for each host and ignores chats", () => {
   const { useBatchController } = loadClient("client/sidebar/batch-actions.tsx", [], {
     modules: {
-      "@getpaseo/plugin/client": { usePaseo: () => ({}), useTranslation: () => ({}) },
+      "@getpaseo/plugin/client": { useRpc: () => () => {}, usePaseo: () => ({}), useTranslation: () => ({}) },
       "@getpaseo/plugin/client/ui": { useToast: () => ({}) },
     },
   });

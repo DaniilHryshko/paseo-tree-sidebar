@@ -18,7 +18,7 @@ export default function contribute(server: PluginServerContext) {
   registerAgent(server, daemon);
   registerProject(server, daemon);
   registerProjectOrder(server);
-  registerRetitle(server);
+  registerRetitle(server, daemon);
   const stopTitleFollow = registerTitleFollow(server, daemon);
   registerSidebarState(server);
   return () => {

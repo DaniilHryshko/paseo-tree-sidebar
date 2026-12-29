@@ -13,7 +13,7 @@ import { CardDiff, CardLine, CardTitle } from "./hover-card";
 import { ProviderMark, WorktreeBar, isAgentTurnActive } from "../marks";
 import { ArchiveModal, useArchive, type ArchiveTarget } from "../archive";
 import { RenameModal, renameFallback, useAgentRename, useCarrierRename } from "../rename";
-import { runAiRetitle } from "../retitle";
+import { runAiRetitle, useDirectRetitle } from "../retitle";
 import { sidebarText } from "../sidebar-strings";
 import { useKeyed } from "../keyed-store";
 import { type ContextMenuItem } from "../sidebar/context-menu";
@@ -141,6 +141,7 @@ function WorkspaceRowBody({
   }));
   const paseo = usePaseo();
   const toast = useToast();
+  const direct = useDirectRetitle();
   const { t } = useTranslation(sidebarText);
   const { t: te } = useTranslation(extText);
   const time = useKeyed(ctx.times, ctx.settings.showSessionTime ? node.key : "");
@@ -265,7 +266,9 @@ function WorkspaceRowBody({
   ) : null;
 
   const canRetitle = ctx.retitleAvailable(reference.hostId);
-  const triggerAiRetitle = () => runAiRetitle(paseo, reference, rootAgent?.id, toast, te);
+  const triggerAiRetitle = () => reference.hostId === ctx.ownHost
+    ? direct(reference, rootAgent?.id ?? null, false, toast, te)
+    : runAiRetitle(paseo, reference, rootAgent?.id, toast, te);
   const renameModal = rename.editing ? (
     <RenameModal
       state={rename}
@@ -549,6 +552,7 @@ export const AgentRow = memo(function AgentRow({
   const headerTime = useKeyed(ctx.times, underHeader && time && agentWsKey ? agentWsKey : "");
   const bucket = useKeyed(ctx.agentBuckets, reference?.key ?? "") ?? "done";
   const toast = useToast();
+  const direct = useDirectRetitle();
   const { t } = useTranslation(sidebarText);
   const { t: te } = useTranslation(extText);
   const summary = useKeyed(ctx.filtering ? ctx.searchSummary : ctx.descendantSummary, node.key);
@@ -634,6 +638,10 @@ export const AgentRow = memo(function AgentRow({
       },
     ];
     if (agentWsRef && agentWsRef.hostId === reference.hostId) {
+      if (ctx.ownHost === reference.hostId && ctx.retitleAvailable(reference.hostId)) {
+        items.push({ id: "ai-retitle", label: te("aiRetitle"), icon: "Sparkles",
+          onPress: () => direct(agentWsRef, reference.id, true, toast, te) });
+      }
       const manual = chosen === node.key;
       items.push({ id: "main-chat", label: te(manual ? "autoMainChat" : "setMainChat"),
         icon: manual ? "RotateCcw" : "MessageSquare",

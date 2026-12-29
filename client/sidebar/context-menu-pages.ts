@@ -29,6 +29,7 @@ export function contextMenuPages(items: readonly ContextMenuItem[]) {
     append(more, ["move-up", "move-down"]);
   } else {
     actions.delete("toggle-children"); // Already available on the row.
+    if (actions.has("main-chat")) append(main, ["main-chat", "ai-retitle"]);
     append(main, ["resume-workspace", "main-chat", "pin", "project-pin", "rename", "mark-read", "mark-unread", "copy-ref"]);
     append(more, ["focus-session", "select", "ai-retitle"]);
     append(more, ["move-up", "move-down"]);

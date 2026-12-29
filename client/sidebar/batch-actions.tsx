@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
-  usePaseo,
+  usePaseo, useRpc,
   useTranslation,
   type AgentRef,
   type WorkspaceRef,
@@ -12,7 +12,7 @@ import { confirmImpact, type ArchiveGuard, type ArchiveReview } from "./archive-
 import type { Palette } from "../look";
 import { workspacePinKey } from "../../shared/pin-groups";
 import { sidebarText } from "../sidebar-strings";
-import { requestAndConfirmAiRetitle, type WorkspaceMetadataHandle } from "../../shared/retitle-signal";
+import { directRetitle, requestAndConfirmAiRetitle, type WorkspaceMetadataHandle } from "../../shared/retitle-signal";
 import {
   formatBatchReferences,
   partitionArchiveCandidates,
@@ -95,6 +95,7 @@ export interface BatchController {
 }
 
 export function useBatchController(options: {
+  ownHost: string | null;
   selectedItems: readonly SelectedRowDescriptor[];
   retitleAvailable(hostId: string | null | undefined): boolean;
   setPins(keys: readonly string[], pinned: boolean): void;
@@ -103,6 +104,8 @@ export function useBatchController(options: {
 }): BatchController {
   const { selectedItems, retitleAvailable, clearSelection, setPins } = options;
   const paseo = usePaseo();
+  const own = options.ownHost;
+  const direct = useRpc(directRetitle);
   const toast = useToast();
   const { t: te } = useTranslation(extText);
   const [busy, setBusy] = useState(false);
@@ -156,6 +159,11 @@ export function useBatchController(options: {
     const baseNow = Date.now();
     void runWithConcurrency(retitleItems, 4, async (item, idx) => {
       try {
+        const ref = item.workspaceRef!;
+        if (ref.hostId === own) {
+          const result = await direct({ hostId: ref.hostId, workspaceId: ref.id, agentId: item.agentRef?.id ?? null, chatOnly: false });
+          return result.ok ? "taken" as const : "failed" as const;
+        }
         return await requestAndConfirmAiRetitle(
           paseo.workspaces.ref(item.workspaceRef!) as unknown as WorkspaceMetadataHandle,
           item.agentRef?.id ?? null,
@@ -180,7 +188,7 @@ export function useBatchController(options: {
         }
       })
       .finally(() => setBusy(false));
-  }, [busy, retitleItems, paseo, toast, te]);
+  }, [busy, retitleItems, paseo, toast, te, direct, own]);
 
   const runCopyRef = useCallback(() => {
     if (selectedItems.length === 0) return;

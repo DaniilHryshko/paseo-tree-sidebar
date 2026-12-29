@@ -99,3 +99,12 @@ export async function requestAndConfirmAiRetitle(
   const at = await requestWorkspaceAiRetitle(handle, agentId, now);
   return (await waitForRetitleAck(handle, at, options)) ? "taken" : "unanswered";
 }
+
+export const directRetitle = defineRpc({
+  name: "retitle.direct",
+  input: z.object({
+    hostId: z.string().min(1), workspaceId: z.string().min(1),
+    agentId: z.string().min(1).nullable(), chatOnly: z.boolean(),
+  }),
+  output: z.object({ ok: z.boolean() }),
+});

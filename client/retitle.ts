@@ -2,7 +2,7 @@
 import { memo, useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePaseo, useRpc } from "@getpaseo/plugin/client";
-import { requestAndConfirmAiRetitle, retitleAvailability, type WorkspaceMetadataHandle } from "../shared/retitle-signal";
+import { directRetitle, requestAndConfirmAiRetitle, retitleAvailability, type WorkspaceMetadataHandle } from "../shared/retitle-signal";
 import { useOwnHost } from "./own-host";
 
 const AVAILABILITY_REFRESH_MS = 30_000;
@@ -99,4 +99,15 @@ export function runAiRetitle(
   requestAndConfirmAiRetitle(handle, agentId)
     .then((outcome) => (outcome === "taken" ? toast.show(te("aiRetitleRequested")) : toast.error(te("aiRetitleUnanswered"))))
     .catch(() => toast.error(te("aiRetitleFailed")));
+}
+
+export function useDirectRetitle() {
+  const request = useRpc(directRetitle);
+  return useCallback((ref: {hostId: string; id: string}, agentId: string | null, chatOnly: boolean,
+    toast: Toast, te: Translate) => {
+    toast.show(te("aiRetitleRequested"));
+    void request({hostId: ref.hostId, workspaceId: ref.id, agentId, chatOnly})
+      .then(({ ok }) => { if (!ok) toast.error(te("aiRetitleFailed")); })
+      .catch(() => toast.error(te("aiRetitleFailed")));
+  }, [request]);
 }

@@ -28,6 +28,7 @@ export interface LocalDaemonScheduleSnapshot {
 }
 
 export interface LocalDaemon {
+  invokePluginRpc?(pluginId: string, method: string, input: unknown): Promise<unknown>;
   connect(): Promise<void>;
   close(): Promise<void>;
   getLastServerInfoMessage(): { serverId?: string; features?: { workspaceArchiveUndo?: boolean } } | null;

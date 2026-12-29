@@ -18,8 +18,8 @@ import {
 } from "../../shared/sidebar-selection";
 
 export function useSidebarSelection({
-  visibleRowKeys, fullBlocks, retitleAvailable, setPins, openContextMenu, contextMenu,
-}: Pick<Ctx, "retitleAvailable" | "setPins" | "openContextMenu"> & {
+  visibleRowKeys, fullBlocks, ownHost, retitleAvailable, setPins, openContextMenu, contextMenu,
+}: Pick<Ctx, "ownHost" | "retitleAvailable" | "setPins" | "openContextMenu"> & {
   visibleRowKeys: readonly string[];
   fullBlocks: readonly ProjectTree[];
   contextMenu: ContextMenuState | null;
@@ -173,7 +173,7 @@ export function useSidebarSelection({
 
   const batch = useBatchController({
     selectedItems,
-    retitleAvailable,
+    ownHost, retitleAvailable,
     setPins,
     clearSelection,
     removeKeys: removeSelectedKeys,

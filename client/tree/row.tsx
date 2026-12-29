@@ -710,6 +710,10 @@ export function HoverActions({ items, depth, ctx }: { items: readonly ContextMen
       {unpin?.icon === "PinOff" && !unpin.disabled ? (
         <HoverButton icon="PinOff" label={unpin.label} onPress={ctx.guard(unpin.onPress)} ctx={ctx} />
       ) : null}
+      {byId.has("main-chat") && (
+        <HoverButton icon="MessageSquare" label={byId.get("main-chat")!.label}
+          onPress={ctx.guard(byId.get("main-chat")!.onPress)} ctx={ctx} />
+      )}
       {HOVER_ACTIONS.map((id) => {
         if (id === "level-pin") return null;
         const item = byId.get(id);

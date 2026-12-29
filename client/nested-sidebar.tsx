@@ -756,7 +756,7 @@ export function NestedSidebar(
     selection, selectionActive, selectedStore, selectedItems, setRowDescriptor, clearSelection, removeSelectedKeys,
     selectAllVisible, handleRowSelect, toggleSelectRow, batch, archiveRows, closeBatchArchive, openBatchContextMenu, inactiveArchive,
   } = useSidebarSelection({
-    visibleRowKeys, fullBlocks: selectableBlocks, retitleAvailable, setPins: collapse.setPins, openContextMenu, contextMenu,
+    visibleRowKeys, fullBlocks: selectableBlocks, ownHost, retitleAvailable, setPins: collapse.setPins, openContextMenu, contextMenu,
   });
 
   // Resolve the full sibling list on drop only. Unmounted pages and pins retain their slots.
