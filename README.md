@@ -1,3 +1,5 @@
+**English** · [Русский](README.ru.md)
+
 # Tree Sidebar for Paseo
 
 > Fork of [NightWatcher314/paseo-tree-sidebar](https://github.com/NightWatcher314/paseo-tree-sidebar). Adds a Russian interface and shows running sub-agents after a reconnect, such as when a phone returns to Paseo.
